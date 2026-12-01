@@ -1,1 +1,4 @@
 .codex/
+
+dist/
+__pycache__/
