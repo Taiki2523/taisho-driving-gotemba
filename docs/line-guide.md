@@ -2,6 +2,8 @@
 
 📅 12/12（土）御殿場アウトレット ドライブ 🚗
 
+Webしおり https://taiki2523.github.io/taisho-driving-gotemba/overview.html
+
 - 08:15 JR川崎駅・中央東口の改札外に集合
 - 10:40ごろ 御殿場プレミアム・アウトレット着
 - 昼ごはんと買い物、15:20に車集合・15:30出発
