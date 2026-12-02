@@ -2,61 +2,73 @@
 description: "御殿場ドライブのWebしおりの実装タスク"
 ---
 
-# 実装タスク — 御殿場ドライブのWebしおり
+# Tasks: 御殿場ドライブのWebしおり
 
 **入力**　[仕様](spec.md)・[計画](plan.md)・[技術調査](research.md)・[データモデル](data-model.md)・[公開契約](contracts/overview.md)・[検証手順](quickstart.md)
 
-**表記**　`[P]` は同じ段階で他の作業と並行可能。ファイルパスはリポジトリルート基準。
+## Format: `[ID] [P?] [Story] Description`
 
-## Phase 1 — 準備
+`[P]` は同じ段階で他の作業と並行可能。
+
+## Path Conventions
+
+作業対象のファイルパスはリポジトリルート基準。文書リンクはこのファイルの位置を基準とする。
+
+## Phase 1: Setup
 
 - [X] T001 `.gitignore` に生成先 `dist/` を追加し、生成物をGitの管理対象外にする。
 
-## Phase 2 — 入力と検証
+## Phase 2: Foundational
 
 - [X] T002 [P] `trip.json` に採用済みB案の公開用データを登録する。[データモデル](data-model.md)と `docs/schedule.md`、`docs/cost-comparison.md` を照合し、8:15集合、概算13,110円、手配中を初期値にする。
-- [X] T003 [P] `scripts/build_overview.py` に入力解析と検証を実装する。[データモデル](data-model.md)の公開用旅行データの `title`、`trip_date`、`updated_at`、`events`（各イベントのID・時刻・状態、meetupの場所を含む）、`cost.total_yen`、`cost.participant_count`、`cost.status`、`vehicle_status`、`official_links` をそれぞれ検証し、未知フィールドや不正値を公開処理前に拒否する。
+- [X] T003 [P] `scripts/build_overview.py` に入力解析と検証を実装する。[データモデル](data-model.md)の公開用旅行データの `title`、`trip_date`、`updated_at`、`events`（必須ID、件数、時刻形式と順序、状態、`meetup` の場所）、`cost.total_yen`、`cost.participant_count`、`cost.status`、`vehicle_status`、`official_links` をそれぞれ検証し、未知フィールドや不正値を公開処理前に拒否する。
 
-## Phase 3 — US1 当日の行程を見る（P1・ローカルMVP）
+## Phase 3: User Story 1 - 当日の行程を見る (Priority: P1)
 
-**ゴール**　スマートフォンで集合・行程・費用・車の状況と公式リンクを確認できる。
+**Goal**　スマートフォンで集合・行程・費用・車の状況と公式リンクを確認できる。
 
-**独立検証**　初期データからローカル生成し、スマートフォンで30秒以内に集合時刻と場所を確認する。概算と手配中の表示、公式リンクも照合する。
+**Independent Test**　初期データからローカル生成し、スマートフォンで30秒以内に集合時刻と場所を確認する。概算と手配中の表示、公式リンクも照合する。
 
 - [X] T004 [P] [US1] `tests/test_overview.py` に初期旅程、1人約3,278円、車の手配中、HTMLの文字エスケープ、許可した出力ファイルだけが生成されることの回帰テストを追加する。
 - [X] T005 [P] [US1] `templates/overview.html` にスマートフォン向けのしおりを作る。旅行日と集合を先に示し、行程、費用と各自負担、車の状況、公式リンク、最終更新日時を掲載する。
 - [X] T006 [US1] `scripts/build_overview.py` で検証済み入力を表示用に整形し、文字と属性をエスケープして `dist/overview.html` と案内用 `dist/index.html` を生成する。T004・T005完了後に回帰テストを通す。
 - [ ] T007 [US1] `specs/001-publish-trip-overview/quickstart.md` のローカル手順を実行し、モバイルで初期値と公式リンクを確認する。
 
-## Phase 4 — US2 同じURLで更新する（P1）
+## Phase 4: User Story 2 - 同じURLで変更を共有する (Priority: P1)
 
-**ゴール**　有効な変更だけを固定URLへ公開し、幹事が更新の成否を確認できる。
+**Goal**　有効な変更だけを固定URLへ公開し、幹事が更新の成否を確認できる。
 
-**独立検証**　公開済みの試験用URLで車の状態を更新し、同じURLに値と更新日時が反映されることを確認する。無効な変更を別途試し、旧版が残ることを確認する。
+**Independent Test**　公開済みの試験用URLで車の状態を更新し、同じURLに値と更新日時が反映されることを確認する。無効な変更を別途試し、旧版が残ることを確認する。
 
 - [X] T008 [P] [US2] `tests/test_overview.py` に集合場所の欠落、時刻の不整合、予約番号などの未知フィールド、許可外のリンク先を拒否し、終了コードが非ゼロになる回帰ケースを追加する。
 - [X] T009 [P] [US2] `.github/workflows/overview-pages.yml` にPRと既定ブランチの検証・生成、および既定ブランチ限定の公開を設定する。公開ジョブを検証成功に依存させ、`dist/` の2ファイルのみを配布する。公開を直列化し、実行前に対象コミットが既定ブランチの最新か確認する。
 - [ ] T010 [US2] `specs/001-publish-trip-overview/quickstart.md` に沿って、対象リポジトリのSettings → Pagesで公開元を確認し、権限を得た環境で初回公開と固定URLを確認する。
 - [ ] T011 [US2] `specs/001-publish-trip-overview/quickstart.md` の試験環境で、正常更新、同一データの再公開時の日時維持、無効な更新時の旧版保持、公開対象の点検を実施する。Pagesの公開失敗を試験環境で模擬し、Actionsと公開URLを照合して、必要なら正常版を再公開する手順を検証する。
 
-## Phase 5 — 仕上げ・運用
+## Phase 5: Polish & Cross-Cutting Concerns
 
 - [X] T012 [P] `harness/checks` に生成と回帰テストの入口を追加し、`./harness/verify.sh` の結果と実行できなかった項目を記録する。
 - [X] T013 [P] `README.md` に公開用データの更新手順、公開結果の確認場所と確定URLを記載する。掲載内容を変更したときに `updated_at` も更新することと、同一データの再公開では日時を維持することを明記する。URLが未開通の場合は公開状態を明記する。
 - [ ] T014 `docs/line-guide.md` に疎通確認済みの固定URLを追加し、集合場所・時刻をしおりと照合する。
 
-## 依存関係と並行作業
+## Dependencies & Execution Order
 
 | 段階 | 着手条件 | 並行作業 |
 |---|---|---|
 | 準備・共通基盤 | T001から着手 | T002の初期データとT003の検証 |
 | US1 | T002・T003完了 | T004のテストとT005のテンプレート。その後T006 → T007 |
 | US2 | T003の検証仕様が確定。公開試験はT006の生成物が必要 | T008の失敗テストとT009のワークフロー。その後T010 → T011 |
-| 仕上げ | T006・T008完了でT012、T010でURL判明後にT013・T014 | T012のハーネス整備とT013の運用手順 |
+| 仕上げ | T006・T008完了でT012、T013は開通前から記載可能。T014はT010・T011完了後 | T012のハーネス整備とT013の運用手順 |
 
-## 実装順序
+## Implementation Strategy
 
-最初にT007まででローカルしおりを完成させる。共有可能な初回リリースはT011までを含み、正常更新、入力不備時の旧版保持、公開失敗時の復旧手順を確認してからURLをLINE案内に反映する。リポジトリ権限が未確認でも、生成とローカル検証およびワークフロー作成までは進められる。
+### MVP First (User Story 1 Only)
+
+最初にT007まででローカルしおりを完成させる。
+
+### Incremental Delivery
+
+共有可能な初回リリースはT011までを含み、正常更新、入力不備時の旧版保持、公開失敗時の復旧手順を確認してからURLをLINE案内に反映する。リポジトリ権限が未確認でも、生成とローカル検証およびワークフロー作成までは進められる。
 
 ## 実装・検証記録
 

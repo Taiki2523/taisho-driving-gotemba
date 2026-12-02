@@ -1,4 +1,4 @@
-# Implementation Plan — 御殿場ドライブのWebしおり
+# Implementation Plan: 御殿場ドライブのWebしおり
 
 **作業ブランチ**　`docs/gotemba-trip-plan`
 **作成日**　2026-12-02
@@ -33,6 +33,17 @@ B案のWebしおりを固定URL `overview.html` で公開する。幹事が公�
 
 ## Project Structure
 
+### Documentation (this feature)
+
+- [機能仕様](spec.md)
+- [実装タスク](tasks.md)
+- [技術調査](research.md)
+- [データモデル](data-model.md)
+- [公開契約](contracts/overview.md)
+- [起動・検証手順](quickstart.md)
+
+### Source Code (repository root)
+
 | パス | 役割 |
 |---|---|
 | `trip.json` | 幹事が更新する公開用データ |
@@ -49,10 +60,3 @@ B案のWebしおりを固定URL `overview.html` で公開する。幹事が公�
 2. しおりを生成し、[公開契約](contracts/overview.md)に沿ってモバイルと公開対象を確認する。
 3. PRは検証のみ実行する。既定ブランチは検証成功後に `dist/` を受け渡して公開する。公開ジョブを直列にし、実行前に対象コミットが既定ブランチの先頭か確認して古い実行をスキップする。
 4. Pages設定と初回公開の権限を確認後、[検証手順](quickstart.md)で更新、入力エラー、公開実行結果を確認する。
-
-## 設計成果物
-
-- [技術調査](research.md)
-- [データモデル](data-model.md)
-- [公開契約](contracts/overview.md)
-- [起動・検証手順](quickstart.md)
