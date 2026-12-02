@@ -21,5 +21,7 @@ python3 harness/git-policy.py protection
 
 shared: python3 harness/requirements.py
 
-shared: python3 -m unittest discover -s tests
-shared: python3 scripts/build_overview.py
+shared: python3 -m unittest discover -s tests -p 'test_trip_validation.py'
+shared: npm run lint
+shared: npm run typecheck
+shared: npm run build && python3 -m unittest discover -s tests -p 'test_overview_export.py'

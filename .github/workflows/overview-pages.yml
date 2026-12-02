@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
       - run: ./harness/verify.sh ci
       - name: Identify the default branch
         id: branch
@@ -34,7 +39,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: steps.branch.outputs.default_branch != ''
         with:
-          path: dist
+          path: out
 
   publish:
     needs: validate
