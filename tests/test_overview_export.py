@@ -63,6 +63,9 @@ class OverviewExportTests(unittest.TestCase):
         entry = Page(OUT / "index.html")
         overview = Page(OUT / "overview.html")
         self.assertIn(PREFIX + "overview.html", entry.attributes("a", "href"))
+        refresh = [attrs.get("content") for tag, attrs in entry.tags
+                   if tag == "meta" and attrs.get("http-equiv", "").lower() == "refresh"]
+        self.assertEqual(refresh, [f"0; url={PREFIX}overview.html"])
         self.assertEqual(overview.attributes("html", "lang"), ["ja"])
 
         meetup, *events = trip["events"]
