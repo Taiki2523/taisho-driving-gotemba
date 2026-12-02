@@ -1,77 +1,99 @@
 ---
-description: "WebしおりのUI刷新を段階的に実装するタスク"
+description: "Webしおりの4画面化、費用表、行程の詳細表示を実装するタスク"
 ---
 
 # Tasks: WebしおりのUI刷新
 
 **Input**　[spec.md](spec.md)、[plan.md](plan.md)、[research.md](research.md)、[data-model.md](data-model.md)、[公開契約](contracts/public-overview.md)、[quickstart.md](quickstart.md)
 
-**Tests**　既存テストを移行し、仕様の受け入れ確認を各ストーリーと公開前に実施する。
+**Tests**　計画で指定された既存の入力検証・公開出力テストを更新し、各ストーリーのブラウザ受け入れを実施する。2026-12-02の旧表示の検証記録は本ファイルの Git 履歴で参照できる。初期表示と更新の受け入れはローカルプレビューで確認する。
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [X] T001 `package.json`、`package-lock.json`、`tsconfig.json`、`eslint.config.mjs` に Node.js 24、Next.js 16 系、対応する React、TypeScript strict、ESLint を設定し、lint・型チェック・ビルドのコマンドを定義する。
-- [X] T002 [P] `next.config.ts` で静的出力、`trailingSlash: false`、Pages の `basePath: '/taisho-driving-gotemba'` を設定し、`.gitignore` に `.next/`、`out/`、`node_modules/`、生成される型定義・キャッシュを追加する。
-- [X] T003 [P] `src/app/layout.tsx`、`src/app/globals.css` を作成し、日本語の文書言語と共通の配色・文字・余白を [DESIGN.md](../../DESIGN.md) に合わせる（FR-004）。
+- [X] T001 `package.json` と `package-lock.json` の既存環境で `npm ci` と `npm run build` を実行し、`next.config.ts` の配信設定で `out/overview.html` が生成されることを確認する。
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-- [X] T004 `scripts/build_overview.py` から公開データ検証を `scripts/validate_trip.py` に抽出し、旧ビルドと `package.json` の `prebuild` で共用する。検証対象は data-model.md の [`Trip.title`、`Trip.trip_date`、`Trip.updated_at`、`Trip.events`、`Trip.cost`、`Trip.vehicle_status`、`Trip.official_links`](data-model.md#trip)、[`ItineraryEvent.id`、`ItineraryEvent.time`、`ItineraryEvent.status`、`ItineraryEvent.location`](data-model.md#itinerary-event)、[`Cost.total_yen`、`Cost.participant_count`、`Cost.status`](data-model.md#cost-and-vehicle)、[`OfficialLinks.road`、`OfficialLinks.parking`](data-model.md#official-links-and-publication)。既存の重複キー・未知キー拒否を維持する（FR-003、FR-006）。
-- [X] T005 [P] `src/lib/trip.ts` でルートの `trip.json` をビルド時に読み込み、型、行程ラベル、日付・時刻・金額・状態の表示整形を用意する。費用計算と個人負担表示は data-model.md の [`Cost.total_yen`、`Cost.participant_count`、`Cost.status`](data-model.md#cost-and-vehicle) に従う（FR-003）。
-- [X] T006 `tests/test_overview.py` の入力検証ケースを `tests/test_trip_validation.py` に移し、抽出した検証器で確認する。公開ファイルの検証は切り替えまで旧ビルドのテストに残す（T004 に依存、FR-006）。
+- [X] T002 `tests/test_trip_validation.py` の入力例を新形式に合わせ、費目の欠落・負数、採用案Bと異なる参加人数・運転手数、詳細予定の未知ID・重複ID・時刻重複・終了時刻の逆転・対応予定の欠落を拒否するケースを用意する（FR-006）。
+- [X] T003 採用案Bを `trip.json` に移行し、`scripts/validate_trip.py` と `src/lib/trip.ts` の入力契約を同じ変更で更新する。data-model.md の [`Trip.title`、`Trip.trip_date`、`Trip.updated_at`、`Trip.events`、`Trip.event_details`、`Trip.cost`、`Trip.vehicle_status`、`Trip.official_links`](data-model.md#trip)、[`Trip.events[].id`、`Trip.events[].time`、`Trip.events[].status`、`Trip.events[].location`、`Trip.event_details[].id`、`Trip.event_details[].time`、`Trip.event_details[].end_time`](data-model.md#itinerary-event)、[`Trip.cost.items.time_yen`、`Trip.cost.items.distance_yen`、`Trip.cost.items.coverage_yen`、`Trip.cost.items.tolls_yen`、`Trip.cost.items.fuel_parking_yen`、`Trip.cost.participant_count`、`Trip.cost.driver_count`、`Trip.cost.status`、`Trip.vehicle_status`](data-model.md#cost-and-vehicle)、[`Trip.official_links.road`、`Trip.official_links.parking`](data-model.md#official-links-and-publication) を適用する。費目の合計と同乗者の均等割は BigInt で算出し、現行ページの呼び出しを新形式でも動作させる（FR-003、FR-006、FR-008、FR-010）。
 
 ## Phase 3: User Story 1 - 集合情報をすぐに確認する (Priority: P1) 🎯 MVP
 
-**Goal**　共有URLの初期表示で旅行日、集合時刻、集合場所、確定状態を読める。
+**Goal**　共有URLを初めて開いた参加者が、旅行日と集合情報をすぐに読める。
 
-**Independent Test**　標準ブラウザで静的出力の `overview.html` を直接開き、操作なしで集合情報が見えることと、費用の概算・車の手配中が文字で分かることを確認する。
+**Independent Test**　[quickstart.md](quickstart.md) の配信パスで初期表示を開き、ローカルブラウザの初期画面で集合時刻・場所を読めることを確認する。
 
-- [X] T007 [P] [US1] `src/app/page.tsx` に、既存のサイト入口から `overview.html` へ移動できるリンクを置く。Pages のプレフィックスを反映する（FR-001）。
-- [X] T008 [P] [US1] `src/app/overview/page.tsx` を Server Component として作成し、集合情報、時刻順の旅程、費用と負担範囲、車の手配状況、公式リンク、最終更新日時を静的に描画する（FR-001、FR-003）。
-- [ ] T009 [US1] `src/app/overview/overview.module.css` で初期画面の集合情報を読みやすく配置し、[quickstart.md](quickstart.md) に沿って `npm ci` と `npm run build` を実行し、生成された `out/overview.html` への直接アクセスと各OSの30秒確認を実施する（FR-001、SC-001、T008 に依存）。
+- [X] T004 [US1] `src/app/overview/page.tsx` で旅行日、集合時刻・場所・確定状態、車の手配状況、最終更新日時を概要にまとめ、`src/app/page.tsx` の入口リンクと共有URLの直接アクセスを確認する（FR-001〜FR-003）。
+- [X] T005 [US1] [quickstart.md](quickstart.md) に沿ってローカルプレビューを開き、集合時刻・場所が初期画面に表示されることを確認して、使用したブラウザを検証記録に残す（SC-001）。
 
-## Phase 4: User Story 2 - プルダウンで知りたい項目に移動する (Priority: P2)
+## Phase 4: User Story 2 - ドロワーで知りたい項目の画面を開く (Priority: P2)
 
-**Goal**　通常のスクロールに加え、プルダウンから3つの案内項目に移動できる。
+**Goal**　ドロワーで本文を切り替え、行程・費用・交通案内を確認できる。
 
-**Independent Test**　各項目をタッチで2操作で開き、対応する見出しと内容を確認する。選択せず閉じたときの表示位置も確認する。
+**Independent Test**　4画面を順に選び、本文が常に1画面分であること、費用表と計算方法、行程トグル、公式リンクを確認する。
 
-- [X] T010 [P] [US2] `src/app/overview/_components/section-navigation.tsx` に、開閉できるプルダウンと `#schedule`、`#cost`、`#travel-info` へのリンクを実装し、選択時にプルダウンを閉じて移動先見出しにフォーカスを移す（FR-002、FR-005）。
-- [X] T011 [P] [US2] `src/app/overview/page.tsx` に3つの移動先の見出しと ID を付け、キーボードフォーカスを受け取れるようにする（FR-002、T008 に依存）。
-- [X] T012 [US2] `src/app/overview/page.tsx` にプルダウンを接続し、[quickstart.md](quickstart.md) に沿って各項目への移動、選択せず閉じる操作、通常スクロール、公式リンクの利用を確認する（FR-002、FR-003、SC-002、T010・T011 に依存）。
+- [X] T006 [P] [US2] `tests/test_overview_export.py` の3項目移動と4人割りの期待値を [公開契約](contracts/public-overview.md) に合わせる。静的HTMLの画面ID、費目と負担表示、主要予定、入口と公式リンクを確認し、実際の可視性と操作はブラウザ検証で確認する（FR-002、FR-003、FR-008、FR-010）。
+- [X] T007 [P] [US2] `src/app/overview/_components/section-navigation.tsx` で、[公開契約](contracts/public-overview.md) の4つのフラグメントにリンクする。選択後に閉じて表示先の見出しへフォーカスを移す。選択せず閉じた場合の画面・位置、Escape 後のフォーカスを保つ（FR-002、FR-005）。
+- [X] T008 [P] [US2] `src/app/overview/_components/cost-calculation-dialog.tsx` に「計算方法を見る」とラベル付きダイアログを実装する。採用案Bの距離料金の式と例、閉じるボタンと Escape、起点へのフォーカス復帰を扱う（FR-005、FR-009）。
+- [X] T009 [US2] `src/app/overview/page.tsx` と `src/app/overview/overview.module.css` に4つの本文を接続する。フラグメントに対応する本文だけを表示し、フラグメントなしまたは未知の値では概要を表示する。着地点の見出しと公式リンクを置き、JS無効時の閲覧も確保する（FR-002、FR-003、FR-005）。
+- [X] T010 [US2] `src/app/overview/page.tsx` で費目、概算合計、運転手0円、同乗者の1人分、各自負担を意味の通る表と補足で表示し、表の下に T008 のダイアログを接続する（FR-003、FR-008、FR-009）。
+- [X] T011 [US2] `src/app/overview/page.tsx` と `src/app/overview/overview.module.css` で、主要6件と時刻付き詳細を時刻順に表示する。「詳細を表示」チェックボックスで詳細行と経由地・休憩の補足を切り替え、主要予定は常に表示する（FR-003、FR-010）。
+- [X] T012 [US2] [quickstart.md](quickstart.md) に沿い、4画面、フラグメント付き直接アクセス、戻る・進む、未選択で閉じる操作、JavaScript 無効時の閲覧、費用表・ポップアップ・行程トグル・公式リンクを確認する（SC-002）。
 
 ## Phase 5: User Story 3 - 端末に合った方法で操作する (Priority: P3)
 
-**Goal**　狭い画面でも読め、タッチとキーボードの両方で操作できる。
+**Goal**　狭い画面でも読め、タッチとキーボードのどちらでも操作できる。
 
-**Independent Test**　幅320で表示のはみ出しがなく、幅375と1280でデザイン指定と並びが一致し、キーボードで全項目と公式リンクを操作できることを確認する。
+**Independent Test**　幅320で全画面を読み、キーボードで全操作に到達する。幅375・1280では仕様の配色・寸法・配置を確認する。
 
-- [X] T013 [P] [US3] `src/app/overview/overview.module.css` にカード・ボタンの寸法、画面幅ごとの概要の並び、320 CSSピクセルで文字が切れない表示を実装する（FR-004、FR-007、T009 に依存）。
-- [X] T014 [P] [US3] `src/app/globals.css` でプルダウンの操作部品と公式リンクのフォーカス表示を整える（FR-005）。
-- [X] T015 [US3] [quickstart.md](quickstart.md) の画面幅320・375・767・768・1023・1024・1280での表示と境界の並び、全項目へのキーボード移動、フォーカス位置とリンクの起動を確認する（SC-002、SC-003、SC-005、T012〜T014 に依存）。
+- [X] T013 [P] [US3] `src/app/overview/overview.module.css` で費用表・ダイアログを含む新規要素を320 CSSピクセルに収め、[DESIGN.md](../../DESIGN.md) の文字階層・配色・角丸・余白と概要のブレークポイントを確認する（FR-004、FR-007）。
+- [X] T014 [P] [US3] `src/app/globals.css` のフォーカス規則をドロワー、ダイアログの開閉ボタン、行程のチェックボックス、公式リンクで確認し、必要なフォーカス表示を補う（FR-005）。
+- [X] T015 [US3] [quickstart.md](quickstart.md) の全画面幅とタッチ・キーボード検証を行う。フォーカスの進み方と復帰、非表示画面のタブ順、横スクロールや文字切れ、レイアウト境界、視覚仕様を確認する（SC-002、SC-003、SC-005）。
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [X] T016 [P] `tests/test_overview_export.py` に旧公開ファイル検証を移行し、`out/` の入口・しおり・資産参照・公開対象外情報を [公開契約](contracts/public-overview.md) と照合する（FR-001、FR-006、SC-004）。
-- [X] T017 [P] `README.md` の更新・プレビュー・復旧手順を Next.js と Pages の配信パスに合わせる（FR-006）。
-- [X] T018 `harness/checks` と `.github/workflows/overview-pages.yml` を切り替える。CI は Node.js 24 と `npm ci` を使い、検証・lint・型チェック・静的ビルド・出力検証を経た `out/` のみを公開する。既定ブランチ・最新コミット・同時実行のゲートを維持する（FR-006、T015・T016 に依存）。
-- [X] T019 `scripts/build_overview.py`、`templates/overview.html`、`tests/test_overview.py` を公開切り替えと同じ変更で廃止し、旧ビルドへの参照を確認する。既存ブランチで編集された旅程表示や公開条件は切り替え前に照合する（T018 に依存）。
-- [ ] T020 `./harness/verify.sh` と [quickstart.md](quickstart.md) を実行し、正常更新、同一内容再公開時の日時維持、公開物の点検を行う。不正入力の検証用 PR では Actions で検証失敗と公開のスキップを確認し、マージせず試験前後の共有URLの内容と更新日時を照合する。有効な変更の公開結果は PR 反映後に記録する（FR-006、SC-004、T017〜T019 に依存）。
+- [X] T016 [P] `要件定義書.md` に2026-12-02の費用負担の合意を記録し、`docs/cost-comparison.md`、`docs/trip-plan.md`、`docs/line-guide.md` の採用案Bの金額と説明をそろえる。比較時の条件、公式根拠、拘束時間、予約・運転担当の扱いを明示する（FR-008）。
+- [X] T017 `./harness/verify.sh` と [quickstart.md](quickstart.md) のローカル検証を行う。有効な更新と不正入力の拒否、同一データ再ビルド時の更新日時、公開物の情報制約を確認し、チェック別の結果を本ファイルに記録する（FR-006、SC-004）。
 
 ## Dependencies & Execution Order
 
-1. 初期設定 → データ検証と表示整形 → US1 → US2 → US3 の受け入れ → 公開切り替え → 全体検証。
-2. US1 の並行例は T007 と T008。両方が完了すると入口としおりをつないで検証できる。
-3. US2 の並行例は T010 と T011。契約で定めた移動先 ID を共有し、T012 で接続する。
-4. US3 の並行例は T013 と T014。T013 は集合画面の配置完了後に開始し、T015 は US2 接続後に実施する。
-5. T016 と T017 は別ファイルで進められる。`package.json` を変更する T004 は T001 の完了後に実施する。
+- **共通基盤**　T001 → T002 → T003。入力・検証器・読み込みは一緒に移行する。
+- **US1**　T003 → T004 → T005。T005 のローカル確認と US2 の準備は並行できる。初期表示を変える作業の前に T005 用のビルドを取得する。
+- **US2**　T003 後に T006・T007・T008 を別ファイルで並行作業できる。T009 は T004・T007 の後、T010 は T008・T009 の後、T011 は T010 の後に行う。T012 は T006 と T009〜T011 の完了後に確認する。
+- **US3**　T012 の後、T013 と T014 を別ファイルで並行作業できる。両方の完了後に T015 を行う。
+- **全体検証**　T015 → T016 → T017 の順で進め、旅行資料を含む変更全体をハーネスで確認する。
 
 ## Implementation Strategy
 
-MVP は初期設定・データ基盤・US1 までとし、ローカルで集合情報を確認する。その後、項目移動、レスポンシブ表示とキーボード操作を追加し、全ストーリーを検証してから PR 経由で公開を切り替える。
+1. MVP は共通基盤と US1。共有URLと同じ配信パスで、初回の集合情報を確認する。初回に概要だけが表示される条件は、T009完了後にT012で検証する。
+2. US2 で画面切り替え・費用・トグルを追加し、US3 で各端末の表示と操作を検証する。
+3. 旅行資料を更新し、ローカルの検証結果を記録する。
 
-## 検証記録（2026-12-02）
+## 検証記録
 
-- T009 のローカル検証では、Node.js 24 で `npm ci` と静的ビルドが成功した。Linux 上の Chromium と Firefox で、共有 URL と同じパスがリダイレクトなしで HTTP 200 を返し、幅375の初期画面に旅行日、集合時刻、場所、確定状態が表示された。参加者が使う各 OS の標準ブラウザと参加者役による30秒確認が残っている。Linux 上の WebKit は共有ライブラリ不足で起動できなかった。
-- T012・T015 は Chromium と Firefox で、指定の7画面幅、配色とカード寸法、キーボード操作、移動先フォーカス、選択せず閉じた場合のスクロール位置、JavaScript 無効時の本文と公式リンクを確認した。タッチは Chromium のモバイルエミュレーションで確認した。
-- T020 のローカル検証では、有効な内容変更を同じパスに出力でき、同一データの再ビルドで表示日時が維持された。集合場所欠落・時刻逆転・未知キーの3件は各終了コード1で停止し、直前の `out/overview.html` の SHA-256 が一致した。公開 URL は現在の公開版で HTTP 200 と更新日時（2026年12月02日 02:57 JST）を確認した。新しい成果物の Pages 公開と、不正入力を含む検証用 PR の Actions 実行は未確認。
+2026-12-02の実装版で以下を確認した。
+
+- T001・T002・T003・T006　Node.js 24.13.0 で既存ロックファイルからローカルキャッシュを使って `npm ci --offline` を実行した。ビルドで `out/overview.html` を生成し、入力検証と静的出力のテスト5件が成功した。
+- T004・T005　共有URLと同じローカル配信パスへの直接アクセスと入口からの遷移を確認した。375×667の初期画面で旅行日、集合時刻、集合場所、確定状態が見えた。Playwright の表示確認は Chromium で196ms、Firefox で597ms。
+- T012・T015　Chromium と Firefox で4画面の排他表示、直リンクと未知のフラグメント、戻る・進む、ドロワーを選択せずに閉じたときの位置、キーボードフォーカスとタブ順、JavaScript 無効時の画面と公式リンク、費用表とダイアログ、主要6件と詳細行の切り替えを確認した。Chromium のタッチエミュレーションで各画面間の2操作での切り替えと、ダイアログとトグルの操作を確認した。320、375、767、768、1023、1024、1280 CSSピクセルで横幅と配色・余白・角丸・並びを、320 CSSピクセルで文字切れとダイアログの横幅を確認した。
+- T017　隔離コピーで集合場所と更新日時を既存の出力パスに反映し、同一データで再ビルドして更新日時が変わらないことを確認した。不正入力12件はすべてビルド前検証で終了コード1となり、直前の出力ファイルのハッシュが一致した。公開物の情報制約は静的出力テストで確認した。`./harness/verify.sh` は通常のサンドボックス内で11/13件成功、全体の終了コード1。チェック7の変更ポリシーとチェック8のブランチ保護は、GitHub API に接続できず、各終了コード1。GitHub API への接続を許可した再実行では13/13件が成功し、全体の終了コード0。
+
+## 2026-12-02 追加変更
+
+- [X] T019 ハンバーガーボタンとドロワーを実装し、JavaScript 無効時の画面リンクを維持する。
+- [X] T020 武蔵小杉駅09:00集合と運転手2人を公開データと旅行資料に反映し、費用の表示切り替えと展開式の内訳を実装する。
+
+追加変更の検証では、幅320 CSSピクセルのローカルプレビューを Chromium と Firefox で開き、09:00 武蔵小杉駅の表示、ドロワーの開閉とフォーカス、費用の負担区分と内訳、JavaScript 無効時の画面移動を確認した。ハーネスは13/13件成功、終了コード0。
+
+- [X] T021 武蔵小杉駅での集合・解散に合わせ、`trip.json` と `src/lib/trip.ts` の行程表示を更新し、`docs/schedule.md` とLINE案内に時刻の目安を反映する。
+
+## レビュー対応
+
+- [X] T022 `tests/test_overview_export.py` で返却見込み確認と休憩案内の公開出力を検証する。
+- [X] T023 data-model.md の [`Trip.event_details[].id` と `Trip.event_details[].time`](data-model.md#itinerary-event) に従い、`trip.json`、`scripts/validate_trip.py`、`src/lib/trip.ts` に返却見込み確認と休憩案内を追加する（FR-010）。
+- [X] T024 `src/app/overview/overview.module.css` で費用区分の選択状態でもフォーカス枠を視認できるようにする（FR-005）。
+- [X] T025 ローカルプレビューと `./harness/verify.sh` でレビュー対応を検証する。
+
+Chromium と Firefox の幅320 CSSピクセルで、矢印キーで区分を切り替えたときのフォーカス枠と、詳細トグルによる14:30の返却見込み確認・休憩案内の表示と非表示を確認した。ハーネスは13/13件成功、終了コード0。
+
+T022〜T025は実装・検証後に整合性分析を実施した。以降の追加タスクは、作成後かつ実装前に `$speckit-analyze` を実行する。

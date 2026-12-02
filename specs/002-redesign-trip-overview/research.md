@@ -12,14 +12,26 @@
 - **理由**　共有済みのファイル名と Pages のプロジェクトパスをそのまま使える。既存の Actions の検証・公開分離も引き継げる。[Static Exports](https://nextjs.org/docs/app/guides/static-exports) [basePath](https://nextjs.org/docs/app/api-reference/config/next-config-js/basePath) [GitHub Pages の公開元](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - **検討した案**　末尾スラッシュ付きのディレクトリ出力、別ホストのサーバー配信。
 
-## 操作と描画の境界
+## 静的HTMLでの画面切り替え
 
-- **決定**　ページと行程を Server Component としてビルド時に描画する。プルダウンは `details` とセクションへのアンカーを使い、選択後の開閉とフォーカス管理を小さな Client Component で補う。
-- **理由**　初期 HTML だけで旅行情報と公式リンクが読める。ブラウザのイベント処理を案内操作に閉じ込められる。[Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
-- **検討した案**　ネイティブの開閉とアンカーだけで構成する案、ページ全体を Client Component にする案。
+- **決定**　4画面の本文をビルド時に描画する。ドロワーのリンクと `#schedule`、`#cost`、`#travel-info` を再利用し、概要は `#overview` とする。CSS の `:target` と `:has()` で選択中の領域だけを表示し、フラグメントなしや未知のフラグメントでは概要を表示する。JavaScript はネイティブのダイアログをドロワーとして開閉し、選択後に見出しへフォーカスを移す。JavaScript 無効時は通常のリンクを表示する。
+- **理由**　フラグメントは静的配信でも解決でき、共有済みのURL、直接リンク、ブラウザの戻る・進むが使える。JavaScript を無効にしても各画面の本文と公式リンクに到達できる。[Next.js Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) [Selectors Level 4](https://www.w3.org/TR/selectors-4/)
+- **検討した案**　React の選択状態と JavaScript 無効時の代替表示、URL を分ける静的ページ。
+
+## 補足の操作
+
+- **決定**　距離料金の補足はラベル付きのネイティブ `dialog` をボタンから開き、閉じるボタンと Escape に対応する。行程ではラベル付きチェックボックスの状態で詳細行を表示する。
+- **理由**　ダイアログを閉じた後は起点に戻れ、トグルでは主要予定を残したまま詳細を切り替えられる。必要な金額と負担範囲は費用画面だけで読める。[HTML Standard の dialog](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element)
+- **検討した案**　ホバーで表示するツールチップ、全行程の常時展開。
+
+## 費用と詳細行程の入力
+
+- **決定**　採用案Bの費目を固定キーで持ち、合計と同乗者1人あたり金額を計算する。主要予定の既存形式を維持し、時刻付き詳細と時刻を決めていない補足を区別する。
+- **理由**　費目と合計の転記差を防ぎ、場所や休憩の補足に架空の時刻を入れずに済む。採用案Bの根拠は旅行資料で確認できる。[費用比較](../../docs/cost-comparison.md) [当日のタイムスケジュール](../../docs/schedule.md) [旅行計画書](../../docs/trip-plan.md)
+- **検討した案**　合計と費目を両方編集する入力、主要予定と詳細予定を一つの配列で管理する入力。
 
 ## データ検証と開発ツール
 
 - **決定**　既存 Python の `load_trip` と検証テストを再利用し、npm の `prebuild` で検証する。Next.js 16 系を Node.js 24 でビルドし、ローカルと CI でロックファイルを共有する。ESLint と型チェックはビルドと個別に実行する。
-- **理由**　移行時の入力規則の差を抑え、検証・ビルド・公開の失敗箇所を判別できる。対応ブラウザの下限は実機受け入れ時に参加者端末と照合する。[Next.js Installation](https://nextjs.org/docs/app/getting-started/installation)
+- **理由**　移行時の入力規則の差を抑え、検証・ビルド・公開の失敗箇所を判別できる。初期表示はローカルプレビューで検証する。[Next.js Installation](https://nextjs.org/docs/app/getting-started/installation)
 - **検討した案**　同時に TypeScript のスキーマへ移行する案、既存 Python レンダラーを並行運用する案。

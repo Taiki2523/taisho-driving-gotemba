@@ -27,6 +27,8 @@ class Page(HTMLParser):
         super().__init__()
         self.tags = []
         self.text = []
+        self.rows = []
+        self.row = None
         self.hidden_depth = 0
         self.feed(path.read_text(encoding="utf-8"))
 
@@ -34,14 +36,21 @@ class Page(HTMLParser):
         self.tags.append((tag, dict(attrs)))
         if tag in {"script", "style"}:
             self.hidden_depth += 1
+        if tag == "tr":
+            self.row = []
 
     def handle_endtag(self, tag):
         if tag in {"script", "style"}:
             self.hidden_depth -= 1
+        if tag == "tr" and self.row is not None:
+            self.rows.append("".join(self.row))
+            self.row = None
 
     def handle_data(self, data):
         if not self.hidden_depth:
             self.text.append(data)
+            if self.row is not None:
+                self.row.append(data)
 
     def attributes(self, tag, attribute):
         return [attrs[attribute] for name, attrs in self.tags
@@ -60,24 +69,47 @@ class OverviewExportTests(unittest.TestCase):
         hour, minute = meetup["time"].split(":")
         visible = "".join(overview.text)
         cost = trip["cost"]
-        total, count = cost["total_yen"], cost["participant_count"]
+        total = sum(cost["items"].values())
+        count = cost["participant_count"] - cost["driver_count"]
         share, remainder = divmod(total, count)
         share += int(remainder * 2 >= count)
         approximate = cost["status"] == "estimated" or remainder != 0
         for value in (trip["title"], meetup["location"], f"{int(hour)}:{minute}",
-                      f"1人{'約' if approximate else ''}{share:,}円",
-                      f"合計{total:,}円を{count:,}人で分担", "電車・食事・買い物は各自負担",
+                      "電車・食事・買い物は各自負担",
+                      "集合", "御殿場プレミアム・アウトレット到着", "車に集合",
+                      "返却先への到着見込みを確認", "移動中は必要に応じて休憩",
+                      "現地出発", "車両返却", "武蔵小杉駅で解散",
                       "手配中" if trip["vehicle_status"] == "pending" else "手配済み"):
             self.assertIn(value, visible)
-        self.assertEqual(overview.attributes("time", "datetime"),
-                         [trip["trip_date"], meetup["time"], *(event["time"] for event in events),
-                          trip["updated_at"]])
+        items = (
+            ("車の時間料金", "time_yen"),
+            ("距離料金", "distance_yen"),
+            ("安心補償", "coverage_yen"),
+            ("往復高速代", "tolls_yen"),
+            ("燃料追加・駐車費", "fuel_parking_yen"),
+        )
+        status = "概算" if cost["status"] == "estimated" else "確定"
+        self.assertIn(f"{'約' if approximate else ''}{share:,}円 共通費用を同乗者{count}人で均等割り", visible)
+        self.assertIn(f"0円 運転手{cost['driver_count']}人は共通費用免除", visible)
+        self.assertEqual(overview.rows, [
+            "費目金額",
+            *(f"{label}{cost['items'][key]:,}円" for label, key in items),
+            f"{status}合計{total:,}円",
+        ])
+        times = overview.attributes("time", "datetime")
+        self.assertIn(trip["trip_date"], times)
+        self.assertIn(trip["updated_at"], times)
+        return_check = next(detail for detail in trip["event_details"] if detail["id"] == "return_check")
+        self.assertIn(return_check["time"], times)
+        for event in (meetup, *events):
+            self.assertIn(event["time"], times)
         hrefs = overview.attributes("a", "href")
         self.assertEqual([href for href in hrefs if href.startswith("https://")],
                          [trip["official_links"][key] for key in ("road", "parking")])
-        for section in ("schedule", "cost", "travel-info"):
+        for section in ("overview", "schedule", "cost", "travel-info"):
             self.assertIn("#" + section, hrefs)
-            self.assertIn(("h2", {"id": section, "tabindex": "-1"}), overview.tags)
+            self.assertTrue(any(tag in {"h1", "h2"} and attrs.get("id") == section
+                                and attrs.get("tabindex") == "-1" for tag, attrs in overview.tags))
 
         for page in (entry, overview):
             css = [attrs["href"] for tag, attrs in page.tags

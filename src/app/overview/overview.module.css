@@ -4,12 +4,20 @@
   padding: 24px 16px 32px;
 }
 
-.hero, .content, .details {
+.hero {
   display: grid;
   gap: 16px;
 }
 
 .hero { margin-bottom: 24px; }
+
+.screen { display: none; }
+.screen:has(> h2:target) { display: block; }
+.screens:has(> .screen > h2:target) > .overview { display: none; }
+
+.screens :is(h1, h2)[tabindex] {
+  scroll-margin-block-start: 96px;
+}
 
 .date {
   display: block;
@@ -33,7 +41,6 @@
 
 .card h2 {
   font: 600 1.5rem / 1.25 var(--body-font);
-  scroll-margin-block-start: 24px;
 }
 
 .meetup {
@@ -88,14 +95,90 @@
   font-variant-numeric: tabular-nums;
 }
 
-.amount {
-  margin-top: 12px;
-  font-size: 1.5rem;
-  font-weight: 600;
+.detailToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  width: fit-content;
+  margin-top: 8px;
+  cursor: pointer;
 }
 
+.detailToggle input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.timeline .detailRow { display: none; }
+.detailToggle:has(input:checked) + .timeline .detailRow { display: grid; }
+.timeline .detailNote {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline-start: 16px;
+  color: var(--body);
+}
+
+.costTable {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: start;
+}
+
+.costTable caption {
+  padding-bottom: 8px;
+  text-align: start;
+  color: var(--body);
+}
+
+.costTable :is(th, td) {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.costTable :is(td, thead th:last-child) {
+  width: 42%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.costTable tbody th { font-weight: 400; }
+.costTable tfoot { font-weight: 600; }
+
 .note, .footer { color: var(--body); }
-.note { margin-top: 4px; }
+.note { margin-top: 12px; }
+
+.calculationButton {
+  display: block;
+  min-height: 48px;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 8px 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 600 1rem / 1.5 var(--body-font);
+  cursor: pointer;
+}
+
+.calculationButton:hover { background: var(--cream); }
+
+.dialog {
+  width: min(28rem, calc(100% - 32px));
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 24px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.dialog::backdrop { background: #20151588; }
+.dialog p { margin-top: 12px; }
 
 .officialLinks {
   display: grid;
@@ -110,11 +193,7 @@
 
 @media (min-width: 768px) {
   .page { padding: 48px 24px; }
-  .hero, .content, .details { gap: 24px; }
-  .content {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: start;
-  }
+  .hero { gap: 24px; }
 }
 
 @media (min-width: 1024px) {
@@ -122,4 +201,141 @@
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     align-items: center;
   }
+}
+
+.navigation {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.menuButton {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 1.5rem / 1 var(--body-font);
+  cursor: pointer;
+}
+
+.menuButton:hover { background: var(--cream); }
+
+.hamburger {
+  width: 20px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 -6px currentColor, 0 6px currentColor;
+}
+
+.drawer {
+  inset: 0 0 0 auto;
+  width: min(23rem, 100%);
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.drawer::backdrop { background: #20151588; }
+
+.drawerContent {
+  min-height: 100%;
+  padding: 24px;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawer nav a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.drawer nav a:hover { background: var(--cream); }
+
+.fallbackNavigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.costRoles {
+  min-inline-size: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.costRoles legend { font-weight: 600; }
+
+.roleOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.roleOptions label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  cursor: pointer;
+}
+
+.roleOptions label:has(input:checked) { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+.roleOptions input { accent-color: var(--accent); }
+.roleOptions label:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.roleOptions input:focus-visible { outline: none; }
+
+.costRoles strong {
+  display: block;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.driverShare,
+.costRoles:has([value="driver"]:checked) .passengerShare { display: none; }
+.costRoles:has([value="driver"]:checked) .driverShare { display: block; }
+
+.costBreakdown {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.costBreakdown summary {
+  min-height: 48px;
+  padding-block: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }

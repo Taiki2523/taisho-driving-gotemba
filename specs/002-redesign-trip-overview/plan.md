@@ -6,23 +6,29 @@
 
 ## Summary
 
-Next.js App Router でしおりを静的出力する。集合情報を最初に表示し、行程・費用・交通案内に移動するプルダウンを備える。既存の公開データと検証規則を使い、GitHub Pages の共有済み `overview.html` を維持する。
+既存の静的出力を使い、ドロワーで概要・当日の行程・費用・交通・駐車場の本文を切り替える。概要には集合情報を置く。費用画面は費目別の表と運転手・同乗者の負担額を表示し、距離料金の計算方法をポップアップで開けるようにする。行程画面はトグルで経由地・休憩などの補足を追加する。
 
 ## Technical Context
 
 - **Language/Version**　TypeScript（strict）、Node.js 24、Python 3.11。
-- **Primary Dependencies**　Next.js 16 系と対応する React、npm、ESLint。実装時にサポートされるパッチ版を選び、ロックファイルをコミットする。
-- **Storage**　ルートの `trip.json` を唯一の編集元とする。
+- **Primary Dependencies**　既存ロックファイルの Next.js 16 系、React、npm、ESLint。
+- **Storage**　公開用入力はルートの `trip.json`。費目・予定の根拠と合意は旅行文書に記録する。
 - **Testing**　Python の既存検証テスト、ESLint、TypeScript、静的ビルド、配信パスでのブラウザ検証。詳細は [quickstart.md](quickstart.md)。
 - **Target Platform**　GitHub Pages のプロジェクトサイト。参加者が使う iOS Safari・Android Chrome とデスクトップブラウザ。
 - **Project Type**　リポジトリルートに置く単一の静的 Web アプリ。
-- **Performance Goals**　初回表示で集合情報を読める。初回閲覧から30秒以内に集合場所と時刻を特定できる。
+- **Performance Goals**　ローカルプレビューの初期画面で集合場所と時刻を読める。
 - **Constraints**　既存の共有 URL、公開データの検証、最新の既定ブランチのコミットのみ公開する条件、正常版の復旧手順を守る。
-- **Scale/Scope**　しおり1画面と既存の入口ページ。外部インターフェースは公開ページと公式情報リンク。
+- **Scale/Scope**　しおり1ページの4画面と既存の入口ページ。外部インターフェースは公開ページと公式情報リンク。
 
 ## Constitution Check
 
-設計前・設計後とも適合。機能仕様と計画を Spec Kit で管理し、要件検証を既存のハーネスで実行する。行程、共通費用・個人負担、車両返却時刻、公式情報リンク、確定・予定・概算の表示を引き継ぐ。旅行の合意事項や予約・支払いの扱いは既存運用に従う。実装前にはタスク生成と分析を行い、公開は PR と既存の公開ゲートを経由する。
+設計前・設計後とも適合。
+
+- I・IV　確認日と公式根拠のある採用案Bの見積もりを利用し、共通費用の内訳と個人負担を表示する。旅行資料には比較時の拘束時間も残す。
+- II　Spec Kit で仕様・設計を管理し、ハーネスおよびブラウザで検証する。タスク生成後は実装前に分析する。
+- III　2026-12-02の負担ルールの合意を旅行資料に反映する。運転者の割り当て、予約、支払いは既存の承認手順に従う。
+- V　行程トグルのどちらの状態でも現地出発と返却目標を表示する。旅行資料の出発判断時刻と予約枠は維持する。
+- 公開は PR と既存の公開ゲートを経由する。
 
 ## Project Structure
 
@@ -60,7 +66,8 @@ specs/002-redesign-trip-overview/
 │   │       ├── page.tsx
 │   │       ├── overview.module.css
 │   │       └── _components/
-│   │           └── section-navigation.tsx
+│   │           ├── section-navigation.tsx
+│   │           └── cost-calculation-dialog.tsx
 │   └── lib/
 │       └── trip.ts
 ├── scripts/
@@ -74,11 +81,15 @@ specs/002-redesign-trip-overview/
     └── overview-pages.yml
 ```
 
-**Structure Decision**　設定とデータはルートに置く。`src/app/` はルーティングと共通レイアウトを担当し、`overview/` にしおり専用の UI と CSS Modules を置く。`globals.css` は DESIGN.md の色・余白・文字の共通値と基本スタイルを持つ。`src/lib/trip.ts` はビルド時に使う公開データの読み込み・表示整形を担当する。しおり本体は Server Component として静的生成し、選択後にプルダウンを閉じて移動先にフォーカスを移す操作だけを Client Component に置く。
+**Structure Decision**　`src/app/overview/page.tsx` と `src/lib/trip.ts` で検証済みデータを静的描画する。既存のドロワーのリンクとフラグメントを画面切り替えに再利用し、CSS Modules で表示対象を制御する。既存 Client Component は選択後の閉じ方とフォーカスを担当する。費用のダイアログと行程のチェックボックスに必要な操作を画面単位に閉じ込める。
 
 ## Migration and Validation
 
-1. 既存 Python ビルダーから入力検証を抽出し、`prebuild` と Python テストで再利用する。公開対象データは検証後にビルド時に読み込み、配信先の静的ファイルとして入力 JSON をコピーしない。
-2. `output: 'export'`、`trailingSlash: false` とし、ビルド時の `basePath: '/taisho-driving-gotemba'` で `out/overview.html` と `out/index.html` を生成する。入口ページには `overview.html` へのリンクを置く。
-3. ハーネスを Node.js 検証と静的出力検証に接続する。GitHub Actions で `npm ci` を実行し、検証済みの `out/` のみを公開する。現行の既定ブランチ・最新コミット・同時実行の制約を引き継ぐ。
-4. HTML・CSS・JS を実際の配信パスに合わせて配信し、直接アクセス、プルダウン、公開物、異常データ時の公開停止を確認する。切り替えと同じ変更で旧 Python レンダラーと旧テンプレートの参照を解消する。
+1. `trip.json`、Python の入力検証、TypeScript の読み込み・整形を一緒に更新する。費目と運転手数から負担額を求め、詳細予定は採用案Bの文書と照合する。現行公開データの移行形は [data-model.md](data-model.md) に記載する。
+2. [要件定義書](../../要件定義書.md) に2026-12-02の負担ルールを記録し、[費用比較](../../docs/cost-comparison.md)、[旅行計画書](../../docs/trip-plan.md)、[LINE案内](../../docs/line-guide.md) の採用案の説明を突き合わせる。案比較を当初の4人割りで残す場合は、決定時の比較条件と現在の負担額を明示する。初回公開の仕様は当時の記録として扱う。
+3. 静的出力の構成、`/taisho-driving-gotemba/overview.html`、公式リンク、公開ゲートを使用する。[公開契約](contracts/public-overview.md) の表示条件を実装する。
+4. 入力検証と静的出力テストを更新し、無効な費目・人数・詳細予定を拒否すること、正しい費目と負担額を出力することを確認する。排他的な表示、ポップアップ、トグル、幅320 CSSピクセル、タッチとキーボード操作は [quickstart.md](quickstart.md) に沿ってブラウザで確認する。
+
+## レビュー対応
+
+詳細行程の既存の時刻付きIDと補足IDの仕組みを使い、返却見込み確認と休憩案内を追加する。費用の区分はネイティブのラジオボタンを使い、キーボードフォーカス時にラベル全体の外周へフォーカス枠を出す。

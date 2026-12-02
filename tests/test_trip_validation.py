@@ -16,9 +16,31 @@ class TripValidationTests(unittest.TestCase):
 
     def test_rejects_invalid_input(self):
         valid = (ROOT / "trip.json").read_text(encoding="utf-8")
+        fixture = json.loads(valid)
+        fixture["event_details"] = [
+            {"id": "vehicle_checkout", "time": "09:15"},
+            {"id": "depart_kawasaki", "time": "09:25"},
+            {"id": "outbound_route"},
+            {"id": "lunch", "time": "11:30", "end_time": "12:15"},
+        ]
+        valid = json.dumps(fixture)
         edits = {
             "missing meetup": lambda trip: trip["events"][0].pop("location"),
             "out of order": lambda trip: trip["events"][1].update(time="08:00"),
+            "missing item": lambda trip: trip["cost"]["items"].pop("time_yen"),
+            "negative item": lambda trip: trip["cost"]["items"].update(distance_yen=-1),
+            "invalid participants": lambda trip: trip["cost"].update(participant_count=5),
+            "invalid drivers": lambda trip: trip["cost"].update(driver_count=1),
+            "unknown detail": lambda trip: trip["event_details"].append({"id": "unknown"}),
+            "duplicate detail": lambda trip: trip["event_details"].append(trip["event_details"][0]),
+            "duplicate time": lambda trip: trip["event_details"][0].update(time=trip["events"][0]["time"]),
+            "duplicate detail time": lambda trip: trip["event_details"][0].update(time=trip["event_details"][1]["time"]),
+            "reversed lunch": lambda trip: next(
+                detail for detail in trip["event_details"] if detail["id"] == "lunch"
+            ).update(end_time="11:00"),
+            "missing parent": lambda trip: trip.update(event_details=[
+                detail for detail in trip["event_details"] if detail["id"] != "depart_kawasaki"
+            ]),
             "unknown field": lambda trip: trip.update(reservation_number="PRIVATE"),
             "unsafe URL": lambda trip: trip["official_links"].update(
                 parking="https://www.premiumoutlets.co.jp@example.com/"
