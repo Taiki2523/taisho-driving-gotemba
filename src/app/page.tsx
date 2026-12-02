@@ -1,12 +1,14 @@
 import config from "../../next.config";
-import styles from "./overview/overview.module.css";
+
+const overviewUrl = `${config.basePath ?? ""}/overview.html`;
 
 export default function HomePage() {
   return (
-    <main className={styles.page}>
-      <a className="outlined-link" href={`${config.basePath}/overview.html`}>
-        御殿場ドライブのしおりを開く
-      </a>
-    </main>
+    <>
+      <meta httpEquiv="refresh" content={`0; url=${overviewUrl}`} />
+      <main>
+        <a href={overviewUrl}>御殿場ドライブのしおりを開く</a>
+      </main>
+    </>
   );
 }

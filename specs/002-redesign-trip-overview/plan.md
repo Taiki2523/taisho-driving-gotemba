@@ -18,7 +18,7 @@
 - **Project Type**　リポジトリルートに置く単一の静的 Web アプリ。
 - **Performance Goals**　ローカルプレビューの初期画面で集合場所と時刻を読める。
 - **Constraints**　既存の共有 URL、公開データの検証、最新の既定ブランチのコミットのみ公開する条件、正常版の復旧手順を守る。
-- **Scale/Scope**　しおり1ページの4画面と既存の入口ページ。外部インターフェースは公開ページと公式情報リンク。
+- **Scale/Scope**　しおり1ページの4画面と共有URLへ自動遷移するルート。外部インターフェースは公開ページと公式情報リンク。
 
 ## Constitution Check
 
@@ -87,7 +87,7 @@ specs/002-redesign-trip-overview/
 
 1. `trip.json`、Python の入力検証、TypeScript の読み込み・整形を一緒に更新する。費目と運転手数から負担額を求め、詳細予定は採用案Bの文書と照合する。現行公開データの移行形は [data-model.md](data-model.md) に記載する。
 2. [要件定義書](../../要件定義書.md) に2026-12-02の負担ルールを記録し、[費用比較](../../docs/cost-comparison.md)、[旅行計画書](../../docs/trip-plan.md)、[LINE案内](../../docs/line-guide.md) の採用案の説明を突き合わせる。案比較を当初の4人割りで残す場合は、決定時の比較条件と現在の負担額を明示する。初回公開の仕様は当時の記録として扱う。
-3. 静的出力の構成、`/taisho-driving-gotemba/overview.html`、公式リンク、公開ゲートを使用する。[公開契約](contracts/public-overview.md) の表示条件を実装する。
+3. ルートの静的HTMLに即時の meta refresh と手動リンクを出力する。静的出力の構成、`/taisho-driving-gotemba/overview.html`、公式リンク、公開ゲートを使用する。[公開契約](contracts/public-overview.md) の表示条件を実装する。
 4. 入力検証と静的出力テストを更新し、無効な費目・人数・詳細予定を拒否すること、正しい費目と負担額を出力することを確認する。排他的な表示、ポップアップ、トグル、幅320 CSSピクセル、タッチとキーボード操作は [quickstart.md](quickstart.md) に沿ってブラウザで確認する。
 
 ## レビュー対応
