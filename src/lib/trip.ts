@@ -7,7 +7,7 @@ const eventLabels = {
   regroup: "車に集合",
   depart: "現地出発",
   return_vehicle: "車両返却",
-  dismiss: "川崎駅で解散",
+  dismiss: "武蔵小杉駅で解散",
 };
 
 type EventStatus = "confirmed" | "planned";
@@ -17,12 +17,44 @@ type ItineraryEvent = {
   time: string;
   status: EventStatus;
 };
-type Cost = { total_yen: bigint; participant_count: bigint; status: "estimated" | "confirmed" };
+const costLabels = {
+  time_yen: "車の時間料金",
+  distance_yen: "距離料金",
+  coverage_yen: "安心補償",
+  tolls_yen: "往復高速代",
+  fuel_parking_yen: "燃料追加・駐車費",
+};
+
+const timedDetailLabels = {
+  vehicle_checkout: "貸出開始・車両点検",
+  depart_kawasaki: "川崎から出発",
+  lunch: "昼食の目安",
+  return_check: "返却先への到着見込みを確認。返却目標に遅れそうなら現地出発を前倒し",
+};
+
+const detailNotes = [
+  { id: "travel_rest", after: "meetup", label: "移動中は必要に応じて休憩" },
+  { id: "outbound_route", after: "depart_kawasaki", label: "東名川崎IC、足柄スマートICを経由" },
+  { id: "outbound_rest", after: "depart_kawasaki", label: "必要に応じて海老名SAなどで休憩" },
+  { id: "return_route", after: "depart", label: "足柄スマートIC、東名川崎ICを経由" },
+] as const;
+
+type TimedDetail =
+  | { id: Exclude<keyof typeof timedDetailLabels, "lunch">; time: string }
+  | { id: "lunch"; time: string; end_time?: string };
+type EventDetail = TimedDetail | { id: typeof detailNotes[number]["id"] };
+type Cost = {
+  items: Record<keyof typeof costLabels, bigint>;
+  participant_count: bigint;
+  driver_count: bigint;
+  status: "estimated" | "confirmed";
+};
 type Trip = {
   title: string;
   trip_date: string;
   updated_at: string;
   events: [Meetup, ...ItineraryEvent[]];
+  event_details: EventDetail[];
   cost: Cost;
   vehicle_status: "pending" | "confirmed";
   official_links: { road: string; parking: string };
@@ -33,7 +65,7 @@ type Trip = {
 export const trip: Trip = JSON.parse(
   readFileSync(join(process.cwd(), "trip.json"), "utf8"),
   (key: string, value: unknown, context?: { source: string }) =>
-    (key === "total_yen" || key === "participant_count") && context ? BigInt(context.source) : value,
+    (Object.hasOwn(costLabels, key) || key === "participant_count" || key === "driver_count") && context ? BigInt(context.source) : value,
 );
 
 export function describeEvent(event: Meetup | ItineraryEvent) {
@@ -59,15 +91,48 @@ export function formatMeetupTime(value: string) {
   return value.replace(/^0/, "");
 }
 
+export function describeSchedule({ events, event_details }: Trip) {
+  const rows = [
+    ...events.map(event => ({
+      id: event.id,
+      time: event.time,
+      ...describeEvent(event),
+      endTime: undefined,
+      detail: false,
+    })),
+    ...event_details.filter(detail => "time" in detail).map(detail => ({
+      id: detail.id,
+      time: detail.time,
+      endTime: detail.id === "lunch" ? detail.end_time : undefined,
+      label: timedDetailLabels[detail.id],
+      status: undefined,
+      detail: true,
+    })),
+  ].sort((left, right) => left.time.localeCompare(right.time));
+
+  return rows.map(row => ({
+    ...row,
+    notes: detailNotes.filter(note =>
+      note.after === row.id && event_details.some(detail => detail.id === note.id)
+    ),
+  }));
+}
+
 export function describeCost(cost: Cost) {
   const estimated = cost.status === "estimated";
-  const remainder = cost.total_yen % cost.participant_count;
+  const total = Object.values(cost.items).reduce((sum, amount) => sum + amount, BigInt(0));
+  const count = cost.participant_count - cost.driver_count;
+  const remainder = total % count;
   const approximate = estimated || remainder !== BigInt(0);
-  const share = cost.total_yen / cost.participant_count +
-    BigInt(remainder * BigInt(2) >= cost.participant_count);
+  const share = total / count + BigInt(remainder * BigInt(2) >= count);
   return {
-    total: cost.total_yen.toLocaleString("ja-JP"),
-    count: cost.participant_count.toLocaleString("ja-JP"),
+    items: (Object.keys(costLabels) as (keyof typeof costLabels)[]).map(key => ({
+      label: costLabels[key],
+      amount: cost.items[key].toLocaleString("ja-JP"),
+    })),
+    total: total.toLocaleString("ja-JP"),
+    drivers: cost.driver_count.toLocaleString("ja-JP"),
+    count: count.toLocaleString("ja-JP"),
     share: `${approximate ? "約" : ""}${share.toLocaleString("ja-JP")}`,
     status: estimated ? "概算" : "確定",
   };

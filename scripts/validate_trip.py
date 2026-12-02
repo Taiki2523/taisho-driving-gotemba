@@ -16,6 +16,14 @@ EVENT_LABELS = {
     "return_vehicle": "車両返却",
     "dismiss": "川崎駅で解散",
 }
+TIMED_DETAILS = {"vehicle_checkout", "depart_kawasaki", "lunch", "return_check"}
+DETAIL_PARENTS = {
+    "travel_rest": "meetup",
+    "outbound_route": "depart_kawasaki",
+    "outbound_rest": "depart_kawasaki",
+    "return_route": "depart",
+}
+COST_ITEMS = ("time_yen", "distance_yen", "coverage_yen", "tolls_yen", "fuel_parking_yen")
 LINKS = {"road": "tomei.c-nexco.co.jp", "parking": "www.premiumoutlets.co.jp"}
 
 
@@ -39,9 +47,46 @@ def unique_object(pairs):
     return result
 
 
+def check_time(value, field):
+    require(isinstance(value, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value),
+            f"{field}: expected HH:MM")
+
+
+def check_event_details(details, events):
+    require(isinstance(details, list), "event_details: expected a list")
+    detail_ids = set()
+    times = {event["time"] for event in events}
+    for detail in details:
+        require(isinstance(detail, dict), "event_details: expected an object")
+        detail_id = detail.get("id")
+        require(isinstance(detail_id, str) and
+                (detail_id in TIMED_DETAILS or detail_id in DETAIL_PARENTS),
+                "event_details: unknown ID")
+        require(detail_id not in detail_ids, f"{detail_id}: duplicate ID")
+        detail_ids.add(detail_id)
+        keys = ["id"]
+        if detail_id in TIMED_DETAILS:
+            keys.append("time")
+        if detail_id == "lunch" and "end_time" in detail:
+            keys.append("end_time")
+        check_keys(detail, keys, detail_id)
+        if detail_id in TIMED_DETAILS:
+            time = detail["time"]
+            check_time(time, detail_id)
+            require(time not in times, f"{detail_id}: duplicate start time")
+            times.add(time)
+        if "end_time" in detail:
+            check_time(detail["end_time"], "lunch.end_time")
+            require(detail["end_time"] > detail["time"], "lunch.end_time: must follow start time")
+    available_ids = detail_ids | {event["id"] for event in events}
+    for detail_id, parent in DETAIL_PARENTS.items():
+        require(detail_id not in detail_ids or parent in available_ids,
+                f"{detail_id}: missing corresponding event {parent}")
+
+
 def load_trip(path):
     trip = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    check_keys(trip, ("title", "trip_date", "updated_at", "events", "cost",
+    check_keys(trip, ("title", "trip_date", "updated_at", "events", "event_details", "cost",
                       "vehicle_status", "official_links"), "trip")
     require(nonblank(trip["title"]), "title: expected nonempty text")
 
@@ -69,18 +114,21 @@ def load_trip(path):
         require(event["id"] == event_id, f"events: expected {event_id}")
         require(event["status"] in ("confirmed", "planned"), f"{event_id}: invalid status")
         time = event["time"]
-        require(isinstance(time, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", time),
-                f"{event_id}: expected HH:MM")
+        check_time(time, event_id)
         require(time > previous, f"{event_id}: event times must increase")
         previous = time
     require(nonblank(events[0]["location"]), "meetup.location: expected nonempty text")
 
+    check_event_details(trip["event_details"], events)
+
     cost = trip["cost"]
-    check_keys(cost, ("total_yen", "participant_count", "status"), "cost")
-    require(type(cost["total_yen"]) is int and cost["total_yen"] >= 0,
-            "cost.total_yen: expected nonnegative integer")
-    require(type(cost["participant_count"]) is int and cost["participant_count"] > 0,
-            "cost.participant_count: expected positive integer")
+    check_keys(cost, ("items", "participant_count", "driver_count", "status"), "cost")
+    check_keys(cost["items"], COST_ITEMS, "cost.items")
+    for key, amount in cost["items"].items():
+        require(type(amount) is int and amount >= 0,
+                f"cost.items.{key}: expected nonnegative integer")
+    for key, expected in (("participant_count", 4), ("driver_count", 2)):
+        require(type(cost[key]) is int and cost[key] == expected, f"cost.{key}: expected {expected}")
     require(cost["status"] in ("estimated", "confirmed"), "cost.status: invalid status")
     require(trip["vehicle_status"] in ("pending", "confirmed"), "vehicle_status: invalid status")
 
