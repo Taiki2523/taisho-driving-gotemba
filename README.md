@@ -20,4 +20,4 @@ Markdownで管理する文書プロジェクトです。B案と8:15集合が確�
 3. PRの検証成功を確認して既定ブランチへ反映します。公開元を GitHub Actions に設定すると、Actions の「Trip overview」で公開結果を確認できます。成功した実行の `github-pages` のURLから `overview.html` を開きます。
 4. 公開に失敗した場合は、Actionsの失敗箇所と最後に成功したコミットを確認し、公開中の内容と照合します。必要に応じて正常版をPRで復元し、再公開します。
 
-公開状況は未確認です。想定URLは `https://taiki2523.github.io/taisho-driving-gotemba/overview.html` です。検証と復旧の詳細は [起動・検証手順](specs/001-publish-trip-overview/quickstart.md) を参照してください。
+[公開中のWebしおり](https://taiki2523.github.io/taisho-driving-gotemba/overview.html) で初期旅程を確認済みです。検証と復旧の詳細は [起動・検証手順](specs/001-publish-trip-overview/quickstart.md) を参照してください。
