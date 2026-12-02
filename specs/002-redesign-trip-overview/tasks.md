@@ -80,8 +80,8 @@ description: "Webしおりの4画面化、費用表、行程の詳細表示を�
 
 ## 2026-12-02 追加変更
 
-- [X] T019 ハンバーガーボタンとドロワーを実装し、JavaScript 無効時の画面リンクを維持する。
-- [X] T020 武蔵小杉駅09:00集合と運転手2人を公開データと旅行資料に反映し、費用の表示切り替えと展開式の内訳を実装する。
+- [X] T019 `src/app/overview/_components/section-navigation.tsx` でハンバーガーボタンとドロワーを実装し、JavaScript 無効時の画面リンクを維持する。
+- [X] T020 `trip.json` と `docs/trip-plan.md` に武蔵小杉駅09:00集合と運転手2人を反映し、`src/app/overview/page.tsx` で費用の表示切り替えと展開式の内訳を実装する。
 
 追加変更の検証では、幅320 CSSピクセルのローカルプレビューを Chromium と Firefox で開き、09:00 武蔵小杉駅の表示、ドロワーの開閉とフォーカス、費用の負担区分と内訳、JavaScript 無効時の画面移動を確認した。ハーネスは13/13件成功、終了コード0。
 
@@ -92,7 +92,7 @@ description: "Webしおりの4画面化、費用表、行程の詳細表示を�
 - [X] T022 `tests/test_overview_export.py` で返却見込み確認と休憩案内の公開出力を検証する。
 - [X] T023 data-model.md の [`Trip.event_details[].id` と `Trip.event_details[].time`](data-model.md#itinerary-event) に従い、`trip.json`、`scripts/validate_trip.py`、`src/lib/trip.ts` に返却見込み確認と休憩案内を追加する（FR-010）。
 - [X] T024 `src/app/overview/overview.module.css` で費用区分の選択状態でもフォーカス枠を視認できるようにする（FR-005）。
-- [X] T025 ローカルプレビューと `./harness/verify.sh` でレビュー対応を検証する。
+- [X] T025 [quickstart.md](quickstart.md) のローカルプレビューと `./harness/verify.sh` でレビュー対応を検証する。
 
 Chromium と Firefox の幅320 CSSピクセルで、矢印キーで区分を切り替えたときのフォーカス枠と、詳細トグルによる14:30の返却見込み確認・休憩案内の表示と非表示を確認した。ハーネスは13/13件成功、終了コード0。
 
@@ -104,3 +104,23 @@ T022〜T025は実装・検証後に整合性分析を実施した。以降の追
 - [X] T027 `tests/test_overview_export.py` で自動遷移の設定と手動リンクを確認し、ローカルブラウザで JavaScript 無効時も自動遷移することを確認する（FR-001、SC-001）。
 
 T026・T027はローカルの Chromium と Firefox で、JavaScript 無効時のルートから共有URLへの自動遷移を確認した。
+
+## 見出し配置の改訂
+
+### US1 — 概要の見出しと集合情報
+
+- [ ] T028 [US1] `src/app/overview/page.tsx` と `src/app/overview/overview.module.css` で、旅行名を本文の左上の独立した行に置き、日付とメニューボタンは別の行に置く。集合カードを旅行名の下に置き、「集合」「車の手配」はそれぞれカード内の左上に置く。各状態バッジは見出しの下の行に移す。ローカルプレビューの初期表示で旅行日、集合時刻・場所・確定状態を確認する（FR-001、FR-007、SC-001）。
+
+### US2 — 行程・費用・交通の見出しと画面切り替え
+
+- [ ] T029 [US2] `src/app/overview/page.tsx` と `src/app/overview/overview.module.css` で、行程・費用・交通の主見出しを各本文の左上の独立した行に置く。主見出しを `h1` にし、既存のフラグメントID、ラベル参照、フォーカスの着地点を保ち、連動する `:target` セレクターを更新する。詳細トグルや費用の操作を別の行に配置し、[公開契約](contracts/public-overview.md) に沿って各画面を開いて操作を確認する（FR-002、FR-005、FR-007、SC-002）。
+
+### US3 — 画面幅と操作の受け入れ確認
+
+- [ ] T030 [US3] [quickstart.md](quickstart.md) に沿って全4画面を幅375・1280 CSSピクセルで開き、各見出しが該当領域の左上にあり、同じ行に他の要素がないことを確認する。幅1023・1024で概要が縦並びであること、幅320で横スクロールや文字切れがないこと、タッチ・キーボードとJavaScript無効時の画面移動が機能することを確認し、結果を `specs/002-redesign-trip-overview/tasks.md` に記録する（FR-005、FR-007、SC-002、SC-003、SC-005）。
+
+### 全体検証
+
+- [ ] T031 `./harness/verify.sh` を実行し、通過件数、失敗したチェックと終了コードを `specs/002-redesign-trip-overview/tasks.md` に記録する。
+
+**改訂分の依存順**　T028 → T029 → T030 → T031。T028とT029は同じTSXとCSSを編集するので順に行う。改訂分のMVPは、T028を終えた概要で左上の見出しと初期表示の集合情報を確認できること。
