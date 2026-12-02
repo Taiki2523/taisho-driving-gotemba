@@ -20,3 +20,6 @@ python3 harness/git-policy.py protection
 
 
 shared: python3 harness/requirements.py
+
+shared: python3 -m unittest discover -s tests
+shared: python3 scripts/build_overview.py
