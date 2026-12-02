@@ -1,0 +1,125 @@
+.page {
+  max-width: 1168px;
+  margin-inline: auto;
+  padding: 24px 16px 32px;
+}
+
+.hero, .content, .details {
+  display: grid;
+  gap: 16px;
+}
+
+.hero { margin-bottom: 24px; }
+
+.date {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.title {
+  max-inline-size: 14em;
+  font: 500 clamp(2rem, 5vw, 3.5rem) / 1.15 var(--display-font);
+}
+
+.card {
+  min-inline-size: 0;
+  border-radius: var(--radius);
+  padding: 24px;
+  background: var(--cream);
+}
+
+.card h2 {
+  font: 600 1.5rem / 1.25 var(--body-font);
+  scroll-margin-block-start: 24px;
+}
+
+.meetup {
+  border-inline-start: 4px solid var(--accent);
+}
+
+.meetupTime {
+  display: block;
+  margin-top: 4px;
+  font: 500 clamp(3rem, 8vw, 3.5rem) / 1.05 var(--display-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.location {
+  margin-top: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  font: 600 0.875rem / 1.5 var(--body-font);
+  vertical-align: middle;
+}
+
+.meetup .status {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.timeline {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.timeline li:last-child { border: 0; }
+.timeline time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  margin-top: 12px;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.note, .footer { color: var(--body); }
+.note { margin-top: 4px; }
+
+.officialLinks {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.footer {
+  margin-top: 24px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .page { padding: 48px 24px; }
+  .hero, .content, .details { gap: 24px; }
+  .content {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
