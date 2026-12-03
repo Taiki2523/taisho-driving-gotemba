@@ -4,24 +4,17 @@
   padding: 24px 16px 32px;
 }
 
-.hero {
-  display: grid;
-  gap: 16px;
-}
-
-.hero { margin-bottom: 24px; }
-
 .screen { display: none; }
-.screen:has(> h2:target) { display: block; }
-.screens:has(> .screen > h2:target) > .overview { display: none; }
+.screen:has(> h1:target) { display: block; }
+.screens:has(> .screen > h1:target) > .overview { display: none; }
 
-.screens :is(h1, h2)[tabindex] {
+.screens h1[tabindex] {
   scroll-margin-block-start: 96px;
 }
 
 .date {
   display: block;
-  margin-bottom: 8px;
+  margin-block: 8px 16px;
   color: var(--body);
   font-size: 1rem;
   font-weight: 600;
@@ -39,11 +32,16 @@
   background: var(--cream);
 }
 
-.card h2 {
+.card > :is(h1, h2) {
   font: 600 1.5rem / 1.25 var(--body-font);
 }
 
+.overview .card > .status {
+  margin-top: 8px;
+}
+
 .meetup {
+  margin-bottom: 24px;
   border-inline-start: 4px solid var(--accent);
 }
 
@@ -193,14 +191,6 @@
 
 @media (min-width: 768px) {
   .page { padding: 48px 24px; }
-  .hero { gap: 24px; }
-}
-
-@media (min-width: 1024px) {
-  .hero {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    align-items: center;
-  }
 }
 
 .navigation {
