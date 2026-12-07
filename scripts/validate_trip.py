@@ -84,10 +84,33 @@ def check_event_details(details, events):
                 f"{detail_id}: missing corresponding event {parent}")
 
 
+def check_vehicle_booking(booking, events, details):
+    check_keys(booking, ("station", "model", "starts_at", "ends_at", "coverage_enrolled"),
+               "vehicle_booking")
+    for key in ("station", "model"):
+        require(nonblank(booking[key]), f"vehicle_booking.{key}: expected nonempty text")
+    require(type(booking["coverage_enrolled"]) is bool,
+            "vehicle_booking.coverage_enrolled: expected boolean")
+    start, end = booking["starts_at"], booking["ends_at"]
+    check_time(start, "vehicle_booking.starts_at")
+    check_time(end, "vehicle_booking.ends_at")
+    require(start < end, "vehicle_booking.ends_at: must follow starts_at")
+    times = {event["id"]: event["time"] for event in events}
+    require(start <= times["return_vehicle"] <= end,
+            "return_vehicle: must be within the reservation window")
+    for detail in details:
+        if detail["id"] == "vehicle_checkout":
+            require(max(start, times["meetup"]) <= detail["time"] < times["arrive"],
+                    "vehicle_checkout: must follow meetup and reservation start, before arrival")
+
+
 def load_trip(path):
     trip = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-    check_keys(trip, ("title", "trip_date", "updated_at", "events", "event_details", "cost",
-                      "vehicle_status", "official_links"), "trip")
+    keys = ["title", "trip_date", "updated_at", "events", "event_details", "cost",
+            "vehicle_status", "official_links"]
+    if isinstance(trip, dict) and trip.get("vehicle_status") == "confirmed":
+        keys.append("vehicle_booking")
+    check_keys(trip, keys, "trip")
     require(nonblank(trip["title"]), "title: expected nonempty text")
 
     trip_date = trip["trip_date"]
@@ -131,6 +154,9 @@ def load_trip(path):
         require(type(cost[key]) is int and cost[key] == expected, f"cost.{key}: expected {expected}")
     require(cost["status"] in ("estimated", "confirmed"), "cost.status: invalid status")
     require(trip["vehicle_status"] in ("pending", "confirmed"), "vehicle_status: invalid status")
+
+    if trip["vehicle_status"] == "confirmed":
+        check_vehicle_booking(trip["vehicle_booking"], events, trip["event_details"])
 
     links = trip["official_links"]
     check_keys(links, LINKS, "official_links")

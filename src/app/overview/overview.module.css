@@ -87,6 +87,8 @@
   border-bottom: 1px solid var(--line);
 }
 
+.eventLocation { display: block; }
+
 .timeline li:last-child { border: 0; }
 .timeline time {
   font-weight: 700;

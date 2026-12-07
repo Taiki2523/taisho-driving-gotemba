@@ -17,7 +17,8 @@ export const metadata = { title: trip.title };
 
 export default function OverviewPage() {
   const [meetup] = trip.events;
-  const cost = describeCost(trip.cost);
+  const booking = trip.vehicle_booking;
+  const cost = describeCost(trip.cost, booking);
 
   return (
     <main className={styles.page}>
@@ -39,6 +40,15 @@ export default function OverviewPage() {
           <div className={styles.card}>
             <h2>車の手配</h2>
             <span className={styles.status}>{describeVehicle(trip.vehicle_status)}</span>
+            {booking && (
+              <div className={styles.note}>
+                <p>{booking.model}</p>
+                <p>貸出・返却先 {booking.station}</p>
+                <p>予約枠 <time dateTime={trip.trip_date}>{formatTripDate(trip.trip_date)}</time>{" "}
+                  <time dateTime={booking.starts_at}>{booking.starts_at}</time>〜<time dateTime={booking.ends_at}>{booking.ends_at}</time>
+                </p>
+              </div>
+            )}
           </div>
           <footer className={styles.footer}>
             最終更新 <time dateTime={trip.updated_at}>{formatUpdatedAt(trip.updated_at)}</time>
@@ -47,6 +57,13 @@ export default function OverviewPage() {
 
         <section className={`${styles.card} ${styles.screen}`} aria-labelledby="schedule">
           <h1 id="schedule" tabIndex={-1}>当日の行程</h1>
+          {booking && (
+            <div className={styles.note}>
+              <p>集合後に貸出先の{booking.station}へ移動</p>
+              <p>予約開始 <time dateTime={booking.starts_at}>{booking.starts_at}</time></p>
+              <p>予約上の返却期限 <time dateTime={booking.ends_at}>{booking.ends_at}</time></p>
+            </div>
+          )}
           <label className={styles.detailToggle}>
             <input type="checkbox" aria-controls="itinerary" />
             詳細を表示
@@ -59,7 +76,13 @@ export default function OverviewPage() {
                     <time dateTime={row.time}>{row.time}</time>
                     {row.endTime && <>〜<time dateTime={row.endTime}>{row.endTime}</time></>}
                   </span>
-                  <span>{row.label}</span>
+                  <span>
+                    {row.label}
+                    {row.id === "meetup" && <>・{meetup.location}</>}
+                    {row.id === "return_vehicle" && booking && (
+                      <span className={styles.eventLocation}>{booking.station}</span>
+                    )}
+                  </span>
                   {row.status && <span className={styles.status}>{row.status}</span>}
                 </li>
                 {row.notes.map(note => (
@@ -85,7 +108,10 @@ export default function OverviewPage() {
           <details className={styles.costBreakdown}>
             <summary>共通費用の内訳（{cost.status}{cost.total}円）</summary>
             <table className={styles.costTable}>
-              <caption>車・高速代（{cost.status}）</caption>
+              <caption>
+                車・高速代（{cost.status}）
+                {booking && <p>距離料金は走行距離のうち20kmを超えた分にかかります。</p>}
+              </caption>
               <thead>
                 <tr><th scope="col">費目</th><th scope="col">金額</th></tr>
               </thead>
