@@ -1,7 +1,7 @@
 {
   "title": "御殿場アウトレット ドライブ",
   "trip_date": "2026-12-12",
-  "updated_at": "2026-12-02T22:56:15+09:00",
+  "updated_at": "2026-12-08T03:34:50+09:00",
   "events": [
     {"id": "meetup", "time": "09:00", "status": "confirmed", "location": "武蔵小杉駅"},
     {"id": "arrive", "time": "11:25", "status": "planned"},
@@ -28,7 +28,14 @@
     "driver_count": 2,
     "status": "estimated"
   },
-  "vehicle_status": "pending",
+  "vehicle_status": "confirmed",
+  "vehicle_booking": {
+    "station": "プレジリア武蔵小杉",
+    "model": "アクア（ハイブリッド）",
+    "starts_at": "09:00",
+    "ends_at": "21:00",
+    "coverage_enrolled": true
+  },
   "official_links": {
     "road": "https://tomei.c-nexco.co.jp/tr1-2026/",
     "parking": "https://www.premiumoutlets.co.jp/gotemba/access/"

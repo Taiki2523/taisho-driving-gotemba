@@ -49,6 +49,14 @@ type Cost = {
   driver_count: bigint;
   status: "estimated" | "confirmed";
 };
+type VehicleBooking = {
+  station: string;
+  model: string;
+  starts_at: string;
+  ends_at: string;
+  coverage_enrolled: boolean;
+};
+
 type Trip = {
   title: string;
   trip_date: string;
@@ -56,9 +64,11 @@ type Trip = {
   events: [Meetup, ...ItineraryEvent[]];
   event_details: EventDetail[];
   cost: Cost;
-  vehicle_status: "pending" | "confirmed";
   official_links: { road: string; parking: string };
-};
+} & (
+  | { vehicle_status: "pending"; vehicle_booking?: never }
+  | { vehicle_status: "confirmed"; vehicle_booking: VehicleBooking }
+);
 
 // The Python prebuild validates the JSON keys, types and event order.
 // Read the integer tokens directly so yen amounts retain their full precision.
@@ -118,7 +128,7 @@ export function describeSchedule({ events, event_details }: Trip) {
   }));
 }
 
-export function describeCost(cost: Cost) {
+export function describeCost(cost: Cost, booking?: VehicleBooking) {
   const estimated = cost.status === "estimated";
   const total = Object.values(cost.items).reduce((sum, amount) => sum + amount, BigInt(0));
   const count = cost.participant_count - cost.driver_count;
@@ -126,10 +136,14 @@ export function describeCost(cost: Cost) {
   const approximate = estimated || remainder !== BigInt(0);
   const share = total / count + BigInt(remainder * BigInt(2) >= count);
   return {
-    items: (Object.keys(costLabels) as (keyof typeof costLabels)[]).map(key => ({
-      label: costLabels[key],
-      amount: cost.items[key].toLocaleString("ja-JP"),
-    })),
+    items: (Object.keys(costLabels) as (keyof typeof costLabels)[]).map(key => {
+      let label: string = costLabels[key];
+      if (booking && key === "time_yen") label = "予約時の時間料金";
+      if (booking && key === "coverage_yen") {
+        label += booking.coverage_enrolled ? "（加入済み）" : "（未加入）";
+      }
+      return { label, amount: cost.items[key].toLocaleString("ja-JP") };
+    }),
     total: total.toLocaleString("ja-JP"),
     drivers: cost.driver_count.toLocaleString("ja-JP"),
     count: count.toLocaleString("ja-JP"),
@@ -139,5 +153,5 @@ export function describeCost(cost: Cost) {
 }
 
 export function describeVehicle(status: Trip["vehicle_status"]) {
-  return status === "pending" ? "手配中" : "手配済み";
+  return status === "pending" ? "手配中" : "予約確定";
 }

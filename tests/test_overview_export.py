@@ -17,6 +17,7 @@ FRAMEWORK_OUTPUT = re.compile(
 PRIVATE_FIELD = re.compile(
     r'participant[_ -]?names?|contact[_ -]?(?:info|number|details)'
     r'|reservation[_ -]?number|vehicle[_ -]?(?:number|plate)'
+    r'|(?:member|membership)[_ -]?(?:number|id)|会員番号'
     r'|参加者名|連絡先|予約番号|車両番号',
     re.IGNORECASE,
 )
@@ -82,12 +83,28 @@ class OverviewExportTests(unittest.TestCase):
                       "集合", "御殿場プレミアム・アウトレット到着", "車に集合",
                       "返却先への到着見込みを確認", "移動中は必要に応じて休憩",
                       "現地出発", "車両返却", "武蔵小杉駅で解散",
-                      "手配中" if trip["vehicle_status"] == "pending" else "手配済み"):
+                      "手配中" if trip["vehicle_status"] == "pending" else "予約確定"):
             self.assertIn(value, visible)
+        self.assertIn("最終更新", visible)
+        if booking := trip.get("vehicle_booking"):
+            target = next(event["time"] for event in events if event["id"] == "return_vehicle")
+            for value in (booking["model"], f'{booking["starts_at"]}〜{booking["ends_at"]}',
+                          f'貸出・返却先 {booking["station"]}', f'集合・{meetup["location"]}',
+                          f'{target}車両返却{booking["station"]}目標',
+                          f'予約上の返却期限 {booking["ends_at"]}'):
+                self.assertIn(value, visible)
+        if booking:
+            self.assertIn("走行距離のうち20kmを超えた分", visible)
+            expected_status = "概算" if cost["status"] == "estimated" else "確定"
+            self.assertIn(f"共通費用の内訳（{expected_status}{total:,}円）", visible)
+        time_label = "予約時の時間料金" if booking else "車の時間料金"
+        coverage_label = "安心補償"
+        if booking:
+            coverage_label += "（加入済み）" if booking["coverage_enrolled"] else "（未加入）"
         items = (
-            ("車の時間料金", "time_yen"),
+            (time_label, "time_yen"),
             ("距離料金", "distance_yen"),
-            ("安心補償", "coverage_yen"),
+            (coverage_label, "coverage_yen"),
             ("往復高速代", "tolls_yen"),
             ("燃料追加・駐車費", "fuel_parking_yen"),
         )
@@ -126,6 +143,7 @@ class OverviewExportTests(unittest.TestCase):
                 self.assertTrue((OUT / path.removeprefix(PREFIX)).is_file(), url)
 
     def test_only_public_files_and_framework_assets_are_exported(self):
+        self.assertNotRegex((ROOT / "trip.json").read_text(encoding="utf-8"), PRIVATE_FIELD)
         self.assertFalse(OUT.is_symlink())
         for path in OUT.rglob("*"):
             relative = path.relative_to(OUT).as_posix()
